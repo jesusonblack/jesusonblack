@@ -49,7 +49,7 @@ while :; do
   slot=$(next_slot "$cursor")
   fire=$((slot - LEAD_SECONDS))
   retry=$((slot + RETRY_SECONDS))
-  if (( retry > deadline )); then
+  if (( fire > deadline )); then
     # Not enough time left for this slot: wait out the budget and let the next run take it.
     log "next slot is after this run's budget; sleeping until hand-over"
     sleep_until "$deadline"
@@ -58,6 +58,8 @@ while :; do
   log "next slot $(TZ="$TZ_NAME" date -d "@$slot" '+%F %H:%M %Z')"
   sleep_until "$fire"
   dispatch publish.yml mode=scheduled || log "::warning::could not dispatch the slot run"
+  # The next run re-picks this slot and sends the retry itself (slot runs are idempotent).
+  if (( retry > deadline )); then break; fi
   sleep_until "$retry"
   dispatch publish.yml mode=scheduled || log "::warning::could not dispatch the retry run"
   cursor=$slot
