@@ -1,0 +1,90 @@
+name: Postar versículo
+
+# Horários em UTC. 06:00 e 18:00 de Brasília = 09:00 e 21:00 UTC.
+# Várias tentativas por horário: o agendamento do GitHub às vezes atrasa ou pula uma execução.
+# A primeira roda antes da hora e espera o minuto exato; as outras só agem se o post ainda não saiu.
+on:
+  schedule:
+    - cron: "45,50,55 8 * * *"
+    - cron: "5,15,30,45 9 * * *"
+    - cron: "0,30 10,11 * * *"
+    - cron: "45,50,55 20 * * *"
+    - cron: "5,15,30,45 21 * * *"
+    - cron: "0,30 22,23 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "O que fazer"
+        type: choice
+        default: checar
+        options:
+          - checar
+          - previa
+          - agora
+
+concurrency:
+  group: postar
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Configurar git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Rodar o agente
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python agente/postar.py "${{ github.event_name == 'schedule' && 'agendado' || inputs.modo }}"
+
+      - name: Guardar a prévia
+        if: ${{ inputs.modo == 'previa' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: previa
+          path: previa/
+
+      - name: Avisar falha numa issue
+        if: ${{ failure() && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          link="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          aberta=$(gh issue list --repo "${{ github.repository }}" --label falha-postagem --state open --json number --jq '.[0].number')
+          if [ -n "$aberta" ]; then
+            gh issue comment "$aberta" --repo "${{ github.repository }}" --body "Falhou de novo: $link"
+          else
+            gh label create falha-postagem --repo "${{ github.repository }}" --color B60205 --force
+            gh issue create --repo "${{ github.repository }}" --label falha-postagem \
+              --title "Postagem no Instagram falhou" \
+              --body "A execução agendada falhou. Veja o motivo em: $link . As próximas tentativas deste horário continuam rodando sozinhas."
+          fi
+
+      - name: Fechar aviso de falha
+        if: ${{ success() && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --repo "${{ github.repository }}" --label falha-postagem --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "${{ github.repository }}" --comment "Voltou a funcionar nesta execução."
+          done

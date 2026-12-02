@@ -1,0 +1,7 @@
+{
+  "ativo": false,
+  "horarios": ["06:00", "18:00"],
+  "fuso": "America/Sao_Paulo",
+  "atraso_maximo_min": 180,
+  "versao_graph": "v24.0"
+}
