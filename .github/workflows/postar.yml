@@ -2,6 +2,7 @@ name: Postar passagem
 
 # Horários em UTC. 06:00 e 18:00 de Brasília = 09:00 e 21:00 UTC.
 # Várias tentativas por horário: o agendamento do GitHub às vezes atrasa ou pula uma execução.
+# Se o agendamento parar, desative e reative o workflow em Actions (isso registra os horários de novo).
 # A primeira roda antes da hora e espera o minuto exato; as outras só agem se o post ainda não saiu.
 on:
   schedule:
