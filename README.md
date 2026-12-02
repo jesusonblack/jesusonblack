@@ -5,6 +5,7 @@ Agente que publica uma passagem da Bíblia com reflexão no Instagram **@jesuson
 - **Post:** carrossel de 2 slides. O 1º traz a passagem e a referência; o 2º, que a pessoa arrasta para o lado, traz uma reflexão curta à luz do evangelho. Fundo liso, Instrument Sans, palavras-chave em negrito, rótulo em cinza embaixo. 1080x1350, JPEG.
 - **Feed em xadrez:** a cor vem da posição do post no perfil: 1º preto, 2º branco, 3º preto... Com 3 colunas, isso forma um xadrez perfeito em qualquer momento. A contagem vem do próprio Instagram, então uma falha ou uma nova tentativa não bagunça a ordem.
 - **Texto bíblico:** Bíblia King James Fiel 1611 (BKJ1611), BV Books. A editora permite citar livremente o texto bíblico no Brasil ([FAQ](https://bkjfiel.com.br/faq-perguntas-frequentes/)); a legenda dá o crédito no formato que ela sugere, por exemplo `Mateus 11:28-30 (BKJ1611)`.
+- **Story:** junto com cada post sai um story 1080x1920 com a passagem, no mesmo visual e na mesma cor, com `@nferdica` escrito embaixo e a marcação de @nferdica feita pela API (menção sem figurinha, que é o que a API do Instagram permite). Liga e desliga em `config.json` (`"stories"`), e a conta marcada fica em `"story_marcar"`. Se o story falhar, as execuções de reserva tentam de novo sem repetir o post do feed.
 - **Passagens:** `data/passagens.json`, em ordem. Cada uma tem `texto` e `negrito` (slide 1) e `reflexao` e `reflexao_negrito` (slide 2). Dá para revisar e editar direto aqui no GitHub. Quando restarem 14, a execução mostra um aviso; se acabarem, a lista recomeça do início em vez de deixar de postar.
 
 ## Como funciona
@@ -34,4 +35,4 @@ Em **Actions > Postar passagem > Run workflow**:
 
 ## Ligar e desligar
 
-`config.json` tem `"ativo": true/false`. Com `false`, os horários não postam nada. Os horários ficam em `horarios`, e o agendamento em UTC no workflow precisa cobrir os mesmos horários.
+`config.json` tem `"ativo": true/false` para o feed e `"stories": true/false` para os stories. Com `"ativo": false`, os horários não postam nada. Os horários ficam em `horarios`, e o agendamento em UTC no workflow precisa cobrir os mesmos horários.

@@ -86,7 +86,15 @@ def cabe(texto, negritos=()):
     return medir(texto, list(negritos))[3]
 
 
-def desenhar(texto, ref, negritos, tema, saida):
+def espacado(d, x, y, texto, f, cor, espaco=5):
+    for c in texto:
+        d.text((x, y), c, font=f, fill=cor, anchor="ls")
+        x += f.getlength(c) + espaco
+
+
+def desenhar(texto, ref, negritos, tema, saida, altura_tela=H, rodape=None):
+    """altura_tela=1350 para o feed (4:5) ou 1920 para o story (9:16).
+    rodape: texto pequeno em cinza perto da base (no story, a marcação @nferdica)."""
     cores = TEMAS[tema]
     tam, linhas, altura, _ = medir(texto, negritos)
     reg, bld = fonte(tam, 400), fonte(tam, 650)
@@ -94,8 +102,8 @@ def desenhar(texto, ref, negritos, tema, saida):
     f_ref = fonte(34, 500)
     vao = int(tam * 1.45)
     bloco = altura + vao + 32
-    topo = (H - bloco) / 2 - H * 0.03
-    im = Image.new("RGB", (W, H), cores["fundo"])
+    topo = (altura_tela - bloco) / 2 - altura_tela * 0.03
+    im = Image.new("RGB", (W, altura_tela), cores["fundo"])
     d = ImageDraw.Draw(im)
     y = topo + reg.getmetrics()[0]
     esp = reg.getlength(" ")
@@ -107,10 +115,10 @@ def desenhar(texto, ref, negritos, tema, saida):
             x += f.getlength(w) + esp
         y += entre
     y = y - entre + vao
-    x = MARGEM
-    for c in ref.upper():
-        d.text((x, y), c, font=f_ref, fill=cores["ref"], anchor="ls")
-        x += f_ref.getlength(c) + 5
+    espacado(d, MARGEM, y, ref.upper(), f_ref, cores["ref"])
+    if rodape:
+        # acima da barra de resposta do story (zona segura de ~250 px embaixo)
+        espacado(d, MARGEM, altura_tela - 300, rodape, f_ref, cores["ref"], espaco=2)
     im.save(saida, "JPEG", quality=95, subsampling=0, optimize=True)
     return saida
 
@@ -121,3 +129,9 @@ def slide_passagem(p, tema, saida):
 
 def slide_reflexao(p, tema, saida):
     return desenhar(p["reflexao"], "Reflexão", p.get("reflexao_negrito", []), tema, saida)
+
+
+def story(p, tema, saida, marcar=None):
+    """Versão 9:16 (1080x1920) com a passagem; marcar = @usuário escrito embaixo."""
+    return desenhar(p["texto"], p["ref"], p.get("negrito", []), tema, saida,
+                    altura_tela=1920, rodape=f"@{marcar}" if marcar else None)

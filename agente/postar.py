@@ -186,6 +186,60 @@ def publicar(ig, urls, texto):
     return graph("POST", f"{ig}/media_publish", tentativas=1, creation_id=cont)["id"]
 
 
+def publicar_story(ig, url, marcar):
+    """Story 9:16. A marcação vai por user_tags (menção sem figurinha, o que a API permite)."""
+    params = {"image_url": url, "media_type": "STORIES"}
+    if marcar:
+        params["user_tags"] = json.dumps([{"username": marcar}])
+    try:
+        cont = graph("POST", f"{ig}/media", **params)["id"]
+    except ErroGraph as e:
+        if not marcar:
+            raise
+        log(f"::warning::O Instagram não aceitou a marcação de @{marcar} ({e}); publicando o story sem ela (o @ continua escrito na imagem).")
+        params.pop("user_tags")
+        cont = graph("POST", f"{ig}/media", **params)["id"]
+    esperar_container(cont)
+    return graph("POST", f"{ig}/media_publish", tentativas=1, creation_id=cont)["id"]
+
+
+def story_ja_publicado(ig, alvo):
+    try:
+        d = graph("GET", f"{ig}/stories", fields="id,timestamp").get("data", [])
+    except ErroGraph as e:
+        log(f"Não consegui ler os stories ativos ({e}).")
+        return None
+    for st in d:
+        quando = datetime.strptime(st["timestamp"], "%Y-%m-%dT%H:%M:%S%z")
+        if quando >= alvo - timedelta(minutes=15):
+            return st["id"]
+    return None
+
+
+def garantir_story(ig, alvo):
+    """Publica o story do post deste horário, se os stories estiverem ligados e ainda faltar."""
+    if not CONFIG.get("stories"):
+        return
+    est = ler_estado()
+    h = est["historico"][-1] if est["historico"] else None
+    if not h or h["horario"] != alvo.strftime("%Y-%m-%d %H:%M") or h.get("story_id"):
+        return
+    sid = story_ja_publicado(ig, alvo)
+    if not sid:
+        v = next(x for x in PASSAGENS if x["ref"] == h["ref"])
+        nome = f"posts/{alvo:%Y-%m-%d_%H%M}_{h['n']:03d}_story.jpg"
+        render.story(v, h["tema"], os.path.join(RAIZ, nome), CONFIG.get("story_marcar"))
+        sha = commit_e_push([nome], f"Imagem do story {h['n']}: {v['ref']}")
+        url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{sha}/{nome}"
+        esperar_url(url)
+        log(f"Publicando o story de {v['ref']}.")
+        sid = publicar_story(ig, url, CONFIG.get("story_marcar"))
+    log(f"Story publicado (id {sid}).")
+    h["story_id"] = sid
+    salvar_estado(est)
+    commit_e_push(["estado/estado.json"], f"Story do post {h['n']}: {h['ref']}")
+
+
 def postar(forcar=False):
     if not CONFIG["ativo"] and not forcar:
         log("Postagem desativada em config.json (ativo: false). Nada a fazer.")
@@ -200,7 +254,8 @@ def postar(forcar=False):
 
     ult = ultimo_post(ig)
     if not forcar and ult and ult["quando"] >= alvo - timedelta(minutes=15):
-        log(f"Já existe post deste horário ({ult['quando'].astimezone(FUSO):%d/%m %H:%M}). Nada a fazer.")
+        log(f"Já existe post deste horário ({ult['quando'].astimezone(FUSO):%d/%m %H:%M}).")
+        garantir_story(ig, alvo)
         return
 
     est = ler_estado()
@@ -231,7 +286,7 @@ def postar(forcar=False):
         time.sleep(espera)
         ult = ultimo_post(ig)
         if not forcar and ult and ult["quando"] >= alvo - timedelta(minutes=15):
-            log("Outro processo já postou este horário. Nada a fazer.")
+            log("Outro processo já postou este horário.")
             return
 
     log(f"Publicando post #{n + 1} da conta: {v['ref']} em fundo {tema}.")
@@ -252,6 +307,7 @@ def postar(forcar=False):
                              "horario": alvo.strftime("%Y-%m-%d %H:%M"), "media_id": media_id})
     salvar_estado(est)
     commit_e_push(["estado/estado.json"], f"Postado {k + 1}: {v['ref']}")
+    garantir_story(ig, alvo)
     restam = len(PASSAGENS) - (k + 1)
     if restam <= AVISO_ESTOQUE:
         log(f"::warning::Restam {restam} passagens novas em data/passagens.json. Depois disso a lista recomeça.")
