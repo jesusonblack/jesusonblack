@@ -1,17 +1,19 @@
-"""Publica o próximo versículo no Instagram (@jesusonblack).
+"""Publica a próxima passagem no Instagram (@jesusonblack), em carrossel de 2 slides:
+slide 1 com a passagem (BKJ 1611) e slide 2 com a reflexão.
 
 Uso:
   python agente/postar.py agendado   # chamado pelo agendamento: só posta no horário
   python agente/postar.py agora      # posta já, fora do horário (botão manual)
-  python agente/postar.py previa     # só desenha os próximos 6 posts em previa/
+  python agente/postar.py previa     # só desenha os próximos 6 posts (2 slides cada) em previa/
   python agente/postar.py checar     # confere token e conta, sem postar
 
 Regras que deixam o feed organizado e evitam post duplicado:
-- A cor sai da posição global do post (quantos posts a conta já tem):
-  posts 1-3 pretos, 4-6 brancos, 7-9 pretos... Falha ou repetição não bagunça a ordem,
-  porque a contagem vem do próprio Instagram.
+- A cor sai da posição global do post (quantos posts a conta já tem), em xadrez:
+  posts ímpares pretos, pares brancos. Como o perfil tem 3 colunas, isso forma um xadrez
+  perfeito em qualquer momento. A contagem vem do próprio Instagram, então falha não bagunça.
 - Antes de postar, olha o último post da conta: se já existe um post deste horário, não posta de novo.
-- O versículo vem de data/versiculos.json na ordem, sem repetir; estado/estado.json guarda o próximo.
+- A passagem vem de data/passagens.json na ordem; estado/estado.json guarda a próxima.
+  Se a lista acabar, recomeça do início (melhor repetir do que deixar de postar) e avisa.
 """
 import json
 import os
@@ -29,7 +31,8 @@ sys.path.insert(0, AQUI)
 import render  # noqa: E402
 
 CONFIG = json.load(open(os.path.join(RAIZ, "config.json"), encoding="utf-8"))
-VERSICULOS = json.load(open(os.path.join(RAIZ, "data", "versiculos.json"), encoding="utf-8"))
+PASSAGENS = json.load(open(os.path.join(RAIZ, "data", "passagens.json"), encoding="utf-8"))
+AVISO_ESTOQUE = 14  # avisa quando restarem estas passagens (7 dias)
 ESTADO_ARQ = os.path.join(RAIZ, "estado", "estado.json")
 GRAPH = f"https://graph.facebook.com/{CONFIG['versao_graph']}"
 FUSO = ZoneInfo(CONFIG["fuso"])
@@ -115,7 +118,7 @@ def git(*args):
 
 def commit_e_push(arquivos, mensagem):
     git("add", *arquivos)
-    if not git("status", "--porcelain"):
+    if not git("diff", "--cached", "--name-only"):  # nada novo para enviar (ex.: imagem idêntica já no repo)
         return git("rev-parse", "HEAD")
     git("commit", "-m", mensagem)
     for n in range(5):
@@ -140,12 +143,12 @@ def salvar_estado(est):
 
 # ---------------------------------------------------------------- regras do feed
 def tema_da_posicao(n):
-    """n = quantos posts a conta já tem. Blocos de 3: preto, branco, preto..."""
-    return "preto" if (n // 3) % 2 == 0 else "branco"
+    """n = quantos posts a conta já tem. Xadrez: 1º preto, 2º branco, 3º preto..."""
+    return "preto" if n % 2 == 0 else "branco"
 
 
 def legenda(v):
-    return f"{v['texto']}\n\n{v['ref']}"
+    return f"{v['ref']} (BKJ1611)"
 
 
 # ---------------------------------------------------------------- publicar
@@ -160,15 +163,26 @@ def esperar_url(url):
     raise RuntimeError("A imagem não ficou disponível no link público a tempo.")
 
 
-def publicar(ig, url, texto):
-    cont = graph("POST", f"{ig}/media", image_url=url, caption=texto)["id"]
-    for _ in range(30):
+def esperar_container(cont):
+    for _ in range(36):
         st = graph("GET", cont, fields="status_code").get("status_code")
         if st == "FINISHED":
-            break
+            return
         if st in ("ERROR", "EXPIRED"):
             raise ErroGraph(f"O Instagram recusou a imagem (status {st}).")
         time.sleep(5)
+    raise ErroGraph("O Instagram demorou demais para processar as imagens.")
+
+
+def publicar(ig, urls, texto):
+    """Carrossel: um container por slide, depois o container do carrossel, depois publica."""
+    filhos = []
+    for u in urls:
+        c = graph("POST", f"{ig}/media", image_url=u, is_carousel_item="true")["id"]
+        esperar_container(c)
+        filhos.append(c)
+    cont = graph("POST", f"{ig}/media", media_type="CAROUSEL", children=",".join(filhos), caption=texto)["id"]
+    esperar_container(cont)
     return graph("POST", f"{ig}/media_publish", tentativas=1, creation_id=cont)["id"]
 
 
@@ -190,23 +204,26 @@ def postar(forcar=False):
         return
 
     est = ler_estado()
-    k = est["proximo"]
-    # se o último post já é o versículo k (o estado não chegou a ser salvo), avança
-    if ult and k < len(VERSICULOS) and VERSICULOS[k]["ref"] in (ult.get("caption") or ""):
-        log(f"{VERSICULOS[k]['ref']} já foi publicado; avançando a lista.")
-        k += 1
-    if k >= len(VERSICULOS):
-        raise RuntimeError("Acabaram os versículos de data/versiculos.json. Adicione mais para continuar sem repetir.")
-    v = VERSICULOS[k]
+    k = est["proximo"] % len(PASSAGENS)
+    # se o último post já é a passagem k (o estado não chegou a ser salvo), avança
+    if ult and legenda(PASSAGENS[k]) in (ult.get("caption") or ""):
+        log(f"{PASSAGENS[k]['ref']} já foi publicada; avançando a lista.")
+        k = (k + 1) % len(PASSAGENS)
+    if est["proximo"] >= len(PASSAGENS) and k == est["proximo"] % len(PASSAGENS):
+        log("::warning::A lista de passagens acabou e recomeçou do início. Adicione passagens novas em data/passagens.json.")
+    v = PASSAGENS[k]
     n = int(info.get("media_count", 0))
     tema = tema_da_posicao(n)
 
-    nome = f"posts/{alvo:%Y-%m-%d_%H%M}_{k + 1:03d}.jpg"
     os.makedirs(os.path.join(RAIZ, "posts"), exist_ok=True)
-    render.post(v, tema, os.path.join(RAIZ, nome))
-    sha = commit_e_push([nome], f"Imagem do post {k + 1}: {v['ref']} ({tema})")
-    url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{sha}/{nome}"
-    esperar_url(url)
+    base = f"posts/{alvo:%Y-%m-%d_%H%M}_{k + 1:03d}"
+    nomes = [base + "_1.jpg", base + "_2.jpg"]
+    render.slide_passagem(v, tema, os.path.join(RAIZ, nomes[0]))
+    render.slide_reflexao(v, tema, os.path.join(RAIZ, nomes[1]))
+    sha = commit_e_push(nomes, f"Imagens do post {k + 1}: {v['ref']} ({tema})")
+    urls = [f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{sha}/{nm}" for nm in nomes]
+    for u in urls:
+        esperar_url(u)
 
     if alvo > datetime.now(FUSO):
         espera = (alvo - datetime.now(FUSO)).total_seconds()
@@ -219,12 +236,12 @@ def postar(forcar=False):
 
     log(f"Publicando post #{n + 1} da conta: {v['ref']} em fundo {tema}.")
     try:
-        media_id = publicar(ig, url, legenda(v))
+        media_id = publicar(ig, urls, legenda(v))
     except ErroGraph:
         # a publicação pode ter saído mesmo com erro na resposta; confere antes de falhar
         time.sleep(20)
         ult = ultimo_post(ig)
-        if ult and v["ref"] in (ult.get("caption") or "") and ult["quando"] >= alvo - timedelta(minutes=15):
+        if ult and legenda(v) in (ult.get("caption") or "") and ult["quando"] >= alvo - timedelta(minutes=15):
             media_id = ult["id"]
         else:
             raise
@@ -235,6 +252,9 @@ def postar(forcar=False):
                              "horario": alvo.strftime("%Y-%m-%d %H:%M"), "media_id": media_id})
     salvar_estado(est)
     commit_e_push(["estado/estado.json"], f"Postado {k + 1}: {v['ref']}")
+    restam = len(PASSAGENS) - (k + 1)
+    if restam <= AVISO_ESTOQUE:
+        log(f"::warning::Restam {restam} passagens novas em data/passagens.json. Depois disso a lista recomeça.")
 
 
 def previa():
@@ -250,11 +270,12 @@ def previa():
             log(f"Não consegui ler a conta ({e}); usando a posição 0.")
     n = n or 0
     for i in range(6):
-        if k + i >= len(VERSICULOS):
-            break
-        v = VERSICULOS[k + i]
-        render.post(v, tema_da_posicao(n + i), os.path.join(pasta, f"{i + 1}_{tema_da_posicao(n + i)}_{v['ref'].replace(' ', '_').replace(':', '-')}.jpg"))
-    log(f"Prévia salva em previa/ a partir do versículo {k + 1}, posição {n + 1} do feed.")
+        v = PASSAGENS[(k + i) % len(PASSAGENS)]
+        tema = tema_da_posicao(n + i)
+        base = os.path.join(pasta, f"{i + 1}_{tema}_{v['ref'].replace(' ', '_').replace(':', '-')}")
+        render.slide_passagem(v, tema, base + "_1.jpg")
+        render.slide_reflexao(v, tema, base + "_2.jpg")
+    log(f"Prévia salva em previa/ a partir da passagem {k % len(PASSAGENS) + 1}, posição {n + 1} do feed.")
 
 
 def checar():
@@ -264,7 +285,7 @@ def checar():
     if ult:
         log(f"Último post: {ult['quando'].astimezone(FUSO):%d/%m/%Y %H:%M}.")
     est = ler_estado()
-    log(f"Próximo versículo: {est['proximo'] + 1} de {len(VERSICULOS)}; restam {len(VERSICULOS) - est['proximo']}.")
+    log(f"Próxima passagem: {est['proximo'] % len(PASSAGENS) + 1} de {len(PASSAGENS)}; restam {max(0, len(PASSAGENS) - est['proximo'])} novas.")
 
 
 if __name__ == "__main__":

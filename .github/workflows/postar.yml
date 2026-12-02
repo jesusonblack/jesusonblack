@@ -1,4 +1,4 @@
-name: Postar versículo
+name: Postar passagem
 
 # Horários em UTC. 06:00 e 18:00 de Brasília = 09:00 e 21:00 UTC.
 # Várias tentativas por horário: o agendamento do GitHub às vezes atrasa ou pula uma execução.

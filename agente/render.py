@@ -1,5 +1,6 @@
-"""Desenha o post (1080x1350, JPEG): fundo liso, versículo em Instrument Sans,
-palavras-chave em negrito e a referência em caixa alta cinza embaixo."""
+"""Desenha os slides do post (1080x1350, JPEG): fundo liso, texto em Instrument Sans,
+palavras-chave em negrito e um rótulo em caixa alta cinza embaixo.
+Slide 1 = a passagem (rótulo: a referência). Slide 2 = a reflexão (rótulo: REFLEXÃO)."""
 import os
 from PIL import Image, ImageDraw, ImageFont
 
@@ -63,18 +64,33 @@ def quebrar(toks, reg, bld, largura):
     return linhas
 
 
-def desenhar(texto, ref, negritos, tema, saida):
-    cores = TEMAS[tema]
+TAM_MAX, TAM_MIN = 92, 52
+
+
+def medir(texto, negritos):
+    """Escolhe o maior tamanho de letra em que o texto cabe. Devolve (tam, linhas, altura, cabe)."""
     toks = palavras(texto, negritos)
-    tam = 92
+    tam = TAM_MAX
     while True:
         reg, bld = fonte(tam, 400), fonte(tam, 650)
         linhas = quebrar(toks, reg, bld, LARGURA_MAX)
-        entre = int(tam * 1.08)
-        altura = entre * (len(linhas) - 1) + reg.getmetrics()[0]
-        if altura <= ALTURA_MAX or tam <= 52:
-            break
+        altura = int(tam * 1.08) * (len(linhas) - 1) + reg.getmetrics()[0]
+        if altura <= ALTURA_MAX:
+            return tam, linhas, altura, True
+        if tam <= TAM_MIN:
+            return tam, linhas, altura, False
         tam -= 2
+
+
+def cabe(texto, negritos=()):
+    return medir(texto, list(negritos))[3]
+
+
+def desenhar(texto, ref, negritos, tema, saida):
+    cores = TEMAS[tema]
+    tam, linhas, altura, _ = medir(texto, negritos)
+    reg, bld = fonte(tam, 400), fonte(tam, 650)
+    entre = int(tam * 1.08)
     f_ref = fonte(34, 500)
     vao = int(tam * 1.45)
     bloco = altura + vao + 32
@@ -99,5 +115,9 @@ def desenhar(texto, ref, negritos, tema, saida):
     return saida
 
 
-def post(versiculo, tema, saida):
-    return desenhar(versiculo["texto"], versiculo["ref"], versiculo.get("negrito", []), tema, saida)
+def slide_passagem(p, tema, saida):
+    return desenhar(p["texto"], p["ref"], p.get("negrito", []), tema, saida)
+
+
+def slide_reflexao(p, tema, saida):
+    return desenhar(p["reflexao"], "Reflexão", p.get("reflexao_negrito", []), tema, saida)
