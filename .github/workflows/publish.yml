@@ -1,19 +1,9 @@
-name: Arauto publish
+name: Arauto Publish
 
-# Horários em UTC. 06:00 e 18:00 de Brasília = 09:00 e 21:00 UTC.
-# Várias tentativas por horário: o agendamento do GitHub às vezes atrasa ou pula uma execução.
-# Se o agendamento parar, desative e reative o workflow em Actions (isso registra os horários de novo).
-# A primeira roda antes da hora e espera o minuto exato; as outras só agem se o post ainda não saiu.
+# Publishes the next passage. Started by the scheduler (mode=scheduled) before and after
+# each slot, or by hand from the Actions tab. A scheduled run only acts inside a posting
+# window and never posts the same slot twice, so extra runs are harmless.
 on:
-  schedule:
-    - cron: "45,50,55 8 * * *"
-    - cron: "5,15,30,45 9 * * *"
-    - cron: "0,30 10,11 * * *"
-    - cron: "45,50,55 20 * * *"
-    - cron: "5,15,30,45 21 * * *"
-    - cron: "0,30 22,23 * * *"
-  # "scheduled" pelo workflow_dispatch faz o mesmo que o cron (só posta na janela do horário e não repete),
-  # para um agendador externo poder disparar caso o cron do GitHub falhe.
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +17,7 @@ on:
           - scheduled
 
 concurrency:
-  group: postar
+  group: publish
   cancel-in-progress: false
 
 permissions:
@@ -36,68 +26,69 @@ permissions:
   issues: write
 
 jobs:
-  postar:
+  publish:
+    name: Publish (${{ inputs.mode }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-          cache: pip
+          node-version: 22
+          cache: npm
 
-      - run: pip install -r requirements.txt
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Configurar git
+      - name: Build
+        run: npm run build
+
+      - name: Configure git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Rodar o agente
+      - name: Run Arauto
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode }}
-        run: |
-          case "$MODE" in
-            check) arg=checar ;; preview) arg=previa ;; now) arg=agora ;; scheduled) arg=agendado ;;
-            *) echo "unknown mode $MODE"; exit 1 ;;
-          esac
-          python agente/postar.py "$arg"
+        run: node dist/index.js "${{ inputs.mode }}"
 
-      - name: Guardar a prévia
+      - name: Upload preview
         if: ${{ inputs.mode == 'preview' }}
         uses: actions/upload-artifact@v4
         with:
-          name: previa
-          path: previa/
+          name: preview
+          path: preview/
 
-      - name: Avisar falha numa issue
-        if: ${{ failure() && (github.event_name == 'schedule' || inputs.mode == 'scheduled') }}
+      - name: Open an issue on failure
+        if: ${{ failure() && inputs.mode == 'scheduled' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           link="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          aberta=$(gh issue list --repo "${{ github.repository }}" --label falha-postagem --state open --json number --jq '.[0].number')
-          if [ -n "$aberta" ]; then
-            gh issue comment "$aberta" --repo "${{ github.repository }}" --body "Falhou de novo: $link"
+          open=$(gh issue list --repo "${{ github.repository }}" --label publish-failed --state open --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "${{ github.repository }}" --body "Failed again: $link"
           else
-            gh label create falha-postagem --repo "${{ github.repository }}" --color B60205 --force
-            gh issue create --repo "${{ github.repository }}" --label falha-postagem \
-              --title "Postagem no Instagram falhou" \
-              --body "A execução agendada falhou. Veja o motivo em: $link . As próximas tentativas deste horário continuam rodando sozinhas."
+            gh label create publish-failed --repo "${{ github.repository }}" --color B60205 --force
+            gh issue create --repo "${{ github.repository }}" --label publish-failed \
+              --title "Instagram publishing failed" \
+              --body "A scheduled run failed. See why at: $link . The retry for this slot still runs on its own."
           fi
 
-      - name: Fechar aviso de falha
-        if: ${{ success() && (github.event_name == 'schedule' || inputs.mode == 'scheduled') }}
+      - name: Close the failure issue
+        if: ${{ success() && inputs.mode == 'scheduled' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for n in $(gh issue list --repo "${{ github.repository }}" --label falha-postagem --state open --json number --jq '.[].number'); do
-            gh issue close "$n" --repo "${{ github.repository }}" --comment "Voltou a funcionar nesta execução."
+          for n in $(gh issue list --repo "${{ github.repository }}" --label publish-failed --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "${{ github.repository }}" --comment "Working again in this run."
           done
 
       - name: Make sure the scheduler is running
@@ -109,5 +100,5 @@ jobs:
             --jq '[.workflow_runs[] | select(.status != "completed")] | length')
           if [ "$active" = "0" ]; then
             gh api -X POST "repos/${{ github.repository }}/actions/workflows/scheduler.yml/dispatches" -f ref=main
-            echo "Scheduler was not running; started it."
+            echo "The scheduler was not running; started it."
           fi

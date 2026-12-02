@@ -1,8 +1,9 @@
-name: Arauto scheduler
+name: Arauto Scheduler
 
-# Keeps the 06:00 and 18:00 posts running without depending on GitHub's cron, which
-# never fired for this repository. Each run hands over to the next one before it ends.
-# The cron below only restarts the chain if it ever stops (and if GitHub's cron works).
+# Keeps the posting slots running without depending on GitHub's cron, which never fired
+# for this repository. Each run sleeps until the next slot, starts Arauto Publish before
+# and after it, and hands over to a new scheduler run before its time limit.
+# The cron below only restarts the chain if it ever stops (and only if GitHub's cron works).
 on:
   workflow_dispatch:
   schedule:
@@ -18,11 +19,14 @@ permissions:
 
 jobs:
   scheduler:
+    name: Wait for the next slots
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
-      - uses: actions/checkout@v4
-      - name: Wait for the next slots and dispatch them
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dispatch the slots
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/scheduler.sh

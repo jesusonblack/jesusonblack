@@ -1,38 +1,100 @@
-# Jesus on Black
+# Arauto
 
-Agente que publica uma passagem da Bíblia com reflexão no Instagram **@jesusonblack**, às **06:00** e às **18:00** (Brasília), todos os dias.
+Arauto is the agent behind the **@jesusonblack** Instagram account. Every day at **06:00** and **18:00** (Brasília time) it publishes a Bible passage with a short reflection in the light of the Gospel, plus a story version of the same post.
 
-- **Post:** carrossel de 2 slides. O 1º traz a passagem e a referência; o 2º, que a pessoa arrasta para o lado, traz uma reflexão curta à luz do evangelho. Fundo liso, Instrument Sans, palavras-chave em negrito, rótulo em cinza embaixo. 1080x1350, JPEG.
-- **Feed em xadrez:** a cor vem da posição do post no perfil: 1º preto, 2º branco, 3º preto... Com 3 colunas, isso forma um xadrez perfeito em qualquer momento. A contagem vem do próprio Instagram, então uma falha ou uma nova tentativa não bagunça a ordem.
-- **Texto bíblico:** Bíblia King James Fiel 1611 (BKJ1611), BV Books. A editora permite citar livremente o texto bíblico no Brasil ([FAQ](https://bkjfiel.com.br/faq-perguntas-frequentes/)); a legenda dá o crédito no formato que ela sugere, por exemplo `Mateus 11:28-30 (BKJ1611)`.
-- **Story:** junto com cada post sai um story 1080x1920 com a passagem, no mesmo visual e na mesma cor, marcando @nferdica pela API (menção sem figurinha e sem nada escrito na imagem), para ele poder repostar no perfil pessoal. Liga e desliga em `config.json` (`"stories"`), e a conta marcada fica em `"story_marcar"`. Se o story falhar, as execuções de reserva tentam de novo sem repetir o post do feed.
-- **Passagens:** `data/passagens.json`, em ordem. Cada uma tem `texto` e `negrito` (slide 1) e `reflexao` e `reflexao_negrito` (slide 2). Dá para revisar e editar direto aqui no GitHub. Quando restarem 14, a execução mostra um aviso; se acabarem, a lista recomeça do início em vez de deixar de postar.
+## What it publishes
 
-## Como funciona
+- **Feed post:** a two-slide carousel. Slide 1 holds the passage and its reference; slide 2 holds the reflection. Plain background, Instrument Sans, key words in bold, grey caps label at the bottom. 1080x1350 JPEG.
+- **Checkerboard grid:** the theme comes from the post's position on the profile (1st dark, 2nd light, 3rd dark...). On a three-column grid this is always a perfect checkerboard. The count comes from Instagram itself, so a failure or a retry never breaks the order.
+- **Story:** a 1080x1920 story with the passage, in the same look and theme, tagging the account set in `stories.tagUsername` through the API (a mention without a sticker, nothing drawn on the image).
+- **Bible text:** Bíblia King James Fiel 1611 (BKJ1611), BV Books. The publisher allows quoting the text freely in Brazil ([FAQ](https://bkjfiel.com.br/faq-perguntas-frequentes/)); the caption credits it in the suggested format, e.g. `Mateus 11:28-30 (BKJ1611)`.
 
-O GitHub Actions (`.github/workflows/postar.yml`) roda várias vezes em volta de cada horário. A primeira execução começa uns minutos antes, prepara a imagem e espera o minuto exato. As outras são reserva, caso o agendamento do GitHub atrase ou pule uma execução: antes de postar, o agente olha o último post da conta e não posta de novo se o horário já foi coberto. Uma execução que chegar mais de 3 horas atrasada não posta.
+The posts themselves are in Portuguese. Code, folders and documentation are in English.
 
-As imagens são salvas em `posts/` e o Instagram a baixa pelo link público do GitHub. Por isso o repositório precisa ser público. Nenhum token fica no código: ele mora só no segredo `IG_TOKEN`.
+## How it runs
 
-Se uma execução agendada falhar, o agente abre uma issue "Postagem no Instagram falhou" com o link do erro, e fecha sozinho quando voltar a funcionar.
+```
+Arauto Scheduler ──(before and after each slot)──▶ Arauto Publish ──▶ Instagram Graph API
+     ▲   │                                              │
+     └───┘ hands over to a new run every ~6 h           └─▶ commits images + state to this repo
+```
 
-## Token (uma vez só)
+- **Arauto Scheduler** (`.github/workflows/scheduler.yml`) is a self-renewing job: it sleeps until the next slot, starts **Arauto Publish** 10 minutes before and 15 minutes after it, and hands over to a fresh scheduler run before the 6-hour job limit. It exists because GitHub's cron never fired for this repository. Every publish run also restarts the scheduler if it ever stops.
+- **Arauto Publish** (`.github/workflows/publish.yml`) renders the slides, commits them to `posts/`, waits for the exact minute and publishes. Instagram downloads the images from their public `raw.githubusercontent.com` URL, which is why the repository is public.
+- A scheduled run only acts inside a posting window (up to 20 minutes early, at most 3 hours late) and checks the account's latest post first, so extra runs never post twice.
+- If a scheduled run fails, an issue labelled `publish-failed` is opened with a link to the run, and it closes itself once a run succeeds.
 
-O agente usa um **token de Página**, que não expira enquanto você continuar admin da Página e não trocar a senha do Facebook nem remover o app.
+## Manual runs
 
-1. Abra o [Depurador de token](https://developers.facebook.com/tools/debug/accesstoken/), cole o token de usuário gerado no Explorador da Graph API e clique em **Estender token de acesso**. Copie o token novo (dura 60 dias).
-2. No [Explorador da Graph API](https://developers.facebook.com/tools/explorer/), com o app **Jesus on Black**, cole esse token de 60 dias no campo **Token de acesso** e rode o GET `me/accounts?fields=name,access_token`.
-3. Na resposta, copie o `access_token` da Página **Jesus on Black**. Se quiser conferir, cole no Depurador: deve aparecer **Expira: Nunca**.
-4. Aqui no GitHub: **Settings > Secrets and variables > Actions > New repository secret**, nome `IG_TOKEN`, valor = o token da Página.
+**Actions → Arauto Publish → Run workflow**, then pick a mode:
 
-## Botões manuais
+| Mode        | What it does                                                             |
+| ----------- | ------------------------------------------------------------------------ |
+| `check`     | Verifies the token and the account. Publishes nothing.                   |
+| `preview`   | Renders the next 6 posts (both slides) and attaches them to the run.     |
+| `now`       | Publishes the next passage right away.                                   |
+| `scheduled` | What the scheduler runs: publishes only inside a posting window.         |
 
-Em **Actions > Postar passagem > Run workflow**:
+## Configuration
 
-- `checar`: confere o token e a conta, sem postar.
-- `previa`: desenha os próximos 6 posts (os 2 slides de cada) com as cores certas e deixa para baixar no fim da execução.
-- `agora`: publica a próxima passagem na hora.
+`arauto.config.json`:
 
-## Ligar e desligar
+| Key                         | Meaning                                                         |
+| --------------------------- | --------------------------------------------------------------- |
+| `enabled`                   | Master switch for scheduled posts (manual `now` ignores it).    |
+| `schedule.times`            | Local posting times, `HH:MM`.                                   |
+| `schedule.timezone`         | IANA time zone of `schedule.times`.                             |
+| `schedule.maxDelayMinutes`  | How late a missed slot may still be published.                  |
+| `graphApiVersion`           | Instagram Graph API version.                                    |
+| `stories.enabled`           | Publish a story with each post.                                 |
+| `stories.tagUsername`       | Account tagged on every story.                                  |
 
-`config.json` tem `"ativo": true/false` para o feed e `"stories": true/false` para os stories. Com `"ativo": false`, os horários não postam nada. Os horários ficam em `horarios`, e o agendamento em UTC no workflow precisa cobrir os mesmos horários.
+Repository secrets: `IG_TOKEN` (required, a non-expiring Facebook Page token) and `IG_USER_ID` (optional, the Instagram business account id). No token is ever stored in the code.
+
+## Content
+
+Passages live in `data/passages.json`, published in order. Each entry has `reference`, `text` and `bold` (slide 1), `reflection` and `reflectionBold` (slide 2), and `source`. The test suite checks that every bold phrase exists in its text and that every text fits its slide. A warning shows when 14 passages are left; when the list runs out it starts over instead of skipping a post.
+
+`state/state.json` records the next passage and every published post (slot, theme, feed position, media and story ids).
+
+## Page token (one-time setup)
+
+1. In the [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/), paste the user token from the Graph API Explorer and click **Extend Access Token** (lasts 60 days).
+2. In the [Graph API Explorer](https://developers.facebook.com/tools/explorer/), with the **Jesus on Black** app and that 60-day token, run `GET me/accounts?fields=name,access_token`.
+3. Copy the `access_token` of the **Jesus on Black** Page. The debugger should show **Expires: Never**.
+4. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, name `IG_TOKEN`.
+
+## Development
+
+Requires Node.js 22.
+
+```bash
+npm install
+npm run dev -- preview   # render the next posts into preview/ (no token needed)
+npm test                 # vitest; Graph API calls are mocked with msw
+npm run lint             # biome
+npm run typecheck
+npm run build            # tsup → dist/
+```
+
+### Project structure
+
+```
+src/
+  index.ts                  CLI entry point (check | preview | now | scheduled)
+  config.ts                 config loading, paths, constants, secrets
+  context.ts                dependencies shared by the commands
+  schedule.ts               posting windows and slot keys
+  commands/                 publish, story, preview, check
+  content/passages.ts       passages, caption, checkerboard theme
+  render/                   text layout, palettes and slide renderer (@napi-rs/canvas)
+  instagram/                Graph API client and publishing service
+  storage/                  state file and git-backed image hosting
+  utils/time.ts             time-zone helpers
+tests/                      vitest suite
+scripts/scheduler.sh        the scheduler loop run by Arauto Scheduler
+data/passages.json          content (Portuguese)
+state/state.json            publishing state
+assets/fonts/               Instrument Sans static instances (SIL OFL)
+posts/                      published images
+```

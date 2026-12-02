@@ -1,0 +1,40 @@
+{
+  "name": "arauto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arauto: publishes a Bible passage (BKJ 1611) with a reflection to the @jesusonblack Instagram account twice a day",
+  "type": "module",
+  "bin": {
+    "arauto": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check src/ tests/",
+    "format": "biome check --write src/ tests/",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jesusonblack/jesusonblack.git"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.80"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9",
+    "@types/node": "^22.10.0",
+    "msw": "^2.7",
+    "tsup": "^8.0",
+    "tsx": "^4.19",
+    "typescript": "^5.5",
+    "vitest": "^3.0"
+  }
+}

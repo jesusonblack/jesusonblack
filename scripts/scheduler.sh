@@ -4,12 +4,13 @@
 # Each run sleeps until the next slot, dispatches publish.yml (mode=scheduled) a few
 # minutes before it and once more after it, then dispatches a fresh scheduler run before
 # the job time limit. publish.yml is idempotent per slot, so extra dispatches are no-ops.
+# Slot times and time zone come from arauto.config.json.
 set -euo pipefail
 
 REPO="${GITHUB_REPOSITORY:?}"
-CONFIG="${CONFIG_FILE:-config.json}"
-TZ_NAME="$(jq -r '.fuso // .schedule.timezone' "$CONFIG")"
-mapfile -t TIMES < <(jq -r '(.horarios // .schedule.times)[]' "$CONFIG")
+CONFIG="${CONFIG_FILE:-arauto.config.json}"
+TZ_NAME="$(jq -r '.schedule.timezone' "$CONFIG")"
+mapfile -t TIMES < <(jq -r '.schedule.times[]' "$CONFIG")
 
 LEAD_SECONDS=$((10 * 60))      # publish run starts this early and waits for the exact minute
 RETRY_SECONDS=$((15 * 60))     # second dispatch after the slot, in case the first one failed

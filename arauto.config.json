@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "schedule": {
+    "times": [
+      "06:00",
+      "18:00"
+    ],
+    "timezone": "America/Sao_Paulo",
+    "maxDelayMinutes": 180
+  },
+  "graphApiVersion": "v24.0",
+  "stories": {
+    "enabled": true,
+    "tagUsername": "nferdica"
+  }
+}
