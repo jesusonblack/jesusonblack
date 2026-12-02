@@ -4,6 +4,6 @@
   "fuso": "America/Sao_Paulo",
   "atraso_maximo_min": 180,
   "versao_graph": "v24.0",
-  "stories": false,
+  "stories": true,
   "story_marcar": "nferdica"
 }

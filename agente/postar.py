@@ -196,7 +196,7 @@ def publicar_story(ig, url, marcar):
     except ErroGraph as e:
         if not marcar:
             raise
-        log(f"::warning::O Instagram não aceitou a marcação de @{marcar} ({e}); publicando o story sem ela (o @ continua escrito na imagem).")
+        log(f"::warning::O Instagram não aceitou a marcação de @{marcar} ({e}); publicando o story sem ela.")
         params.pop("user_tags")
         cont = graph("POST", f"{ig}/media", **params)["id"]
     esperar_container(cont)
@@ -228,7 +228,7 @@ def garantir_story(ig, alvo):
     if not sid:
         v = next(x for x in PASSAGENS if x["ref"] == h["ref"])
         nome = f"posts/{alvo:%Y-%m-%d_%H%M}_{h['n']:03d}_story.jpg"
-        render.story(v, h["tema"], os.path.join(RAIZ, nome), CONFIG.get("story_marcar"))
+        render.story(v, h["tema"], os.path.join(RAIZ, nome))
         sha = commit_e_push([nome], f"Imagem do story {h['n']}: {v['ref']}")
         url = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{sha}/{nome}"
         esperar_url(url)

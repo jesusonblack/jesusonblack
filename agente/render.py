@@ -131,7 +131,6 @@ def slide_reflexao(p, tema, saida):
     return desenhar(p["reflexao"], "Reflexão", p.get("reflexao_negrito", []), tema, saida)
 
 
-def story(p, tema, saida, marcar=None):
-    """Versão 9:16 (1080x1920) com a passagem; marcar = @usuário escrito embaixo."""
-    return desenhar(p["texto"], p["ref"], p.get("negrito", []), tema, saida,
-                    altura_tela=1920, rodape=f"@{marcar}" if marcar else None)
+def story(p, tema, saida):
+    """Versão 9:16 (1080x1920) com a passagem. A marcação vai só pela API, nada escrito na imagem."""
+    return desenhar(p["texto"], p["ref"], p.get("negrito", []), tema, saida, altura_tela=1920)
