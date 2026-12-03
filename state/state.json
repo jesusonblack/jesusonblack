@@ -1,5 +1,5 @@
 {
-  "next": 3,
+  "next": 4,
   "history": [
     {
       "index": 1,
@@ -27,6 +27,14 @@
       "slot": "2026-12-03 06:00",
       "mediaId": "18097355309184615",
       "storyId": "18099152723675172"
+    },
+    {
+      "index": 4,
+      "reference": "Lucas 15:20",
+      "theme": "light",
+      "feedPosition": 4,
+      "slot": "2026-12-03 18:00",
+      "mediaId": "18106465028378498"
     }
   ]
 }
