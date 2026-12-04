@@ -1,5 +1,5 @@
 {
-  "next": 5,
+  "next": 6,
   "history": [
     {
       "index": 1,
@@ -45,6 +45,14 @@
       "slot": "2026-12-04 06:00",
       "mediaId": "18170044096491941",
       "storyId": "17970319665238327"
+    },
+    {
+      "index": 6,
+      "reference": "Salmos 23:1-4",
+      "theme": "light",
+      "feedPosition": 6,
+      "slot": "2026-12-04 18:00",
+      "mediaId": "17904569595478623"
     }
   ]
 }
