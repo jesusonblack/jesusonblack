@@ -1,5 +1,5 @@
 {
-  "next": 6,
+  "next": 7,
   "history": [
     {
       "index": 1,
@@ -54,6 +54,14 @@
       "slot": "2026-12-04 18:00",
       "mediaId": "17904569595478623",
       "storyId": "18418185184081538"
+    },
+    {
+      "index": 7,
+      "reference": "Efésios 2:8-10",
+      "theme": "dark",
+      "feedPosition": 7,
+      "slot": "2026-12-05 06:00",
+      "mediaId": "17949057318379887"
     }
   ]
 }
