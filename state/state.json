@@ -1,5 +1,5 @@
 {
-  "next": 7,
+  "next": 8,
   "history": [
     {
       "index": 1,
@@ -63,6 +63,14 @@
       "slot": "2026-12-05 06:00",
       "mediaId": "17949057318379887",
       "storyId": "18113278196225362"
+    },
+    {
+      "index": 8,
+      "reference": "João 14:1-3",
+      "theme": "light",
+      "feedPosition": 8,
+      "slot": "2026-12-05 18:00",
+      "mediaId": "18123736990956107"
     }
   ]
 }
