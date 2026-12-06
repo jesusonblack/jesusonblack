@@ -1,5 +1,5 @@
 {
-  "next": 8,
+  "next": 9,
   "history": [
     {
       "index": 1,
@@ -72,6 +72,14 @@
       "slot": "2026-12-05 18:00",
       "mediaId": "18123736990956107",
       "storyId": "17970289338234591"
+    },
+    {
+      "index": 9,
+      "reference": "Romanos 8:38-39",
+      "theme": "dark",
+      "feedPosition": 9,
+      "slot": "2026-12-06 06:00",
+      "mediaId": "18101526611404745"
     }
   ]
 }
