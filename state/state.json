@@ -1,5 +1,5 @@
 {
-  "next": 19,
+  "next": 20,
   "history": [
     {
       "index": 1,
@@ -171,6 +171,14 @@
       "slot": "2026-12-11 06:00",
       "mediaId": "17942525367410835",
       "storyId": "18099299477659188"
+    },
+    {
+      "index": 20,
+      "reference": "Hebreus 4:15-16",
+      "theme": "light",
+      "feedPosition": 32,
+      "slot": "2026-12-11 18:00",
+      "mediaId": "18094352624308925"
     }
   ]
 }
