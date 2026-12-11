@@ -1,5 +1,5 @@
 {
-  "next": 18,
+  "next": 19,
   "history": [
     {
       "index": 1,
@@ -162,6 +162,14 @@
       "slot": "2026-12-10 18:00",
       "mediaId": "18152457055665627",
       "storyId": "18136419292704702"
+    },
+    {
+      "index": 19,
+      "reference": "Gálatas 2:20",
+      "theme": "dark",
+      "feedPosition": 31,
+      "slot": "2026-12-11 06:00",
+      "mediaId": "17942525367410835"
     }
   ]
 }
