@@ -1,5 +1,5 @@
 {
-  "next": 24,
+  "next": 25,
   "history": [
     {
       "index": 1,
@@ -216,6 +216,14 @@
       "slot": "2026-12-13 18:00",
       "mediaId": "18356512132265216",
       "storyId": "18492189649118303"
+    },
+    {
+      "index": 25,
+      "reference": "1 Pedro 2:24",
+      "theme": "dark",
+      "feedPosition": 37,
+      "slot": "2026-12-14 06:00",
+      "mediaId": "18031283336940686"
     }
   ]
 }
