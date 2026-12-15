@@ -1,5 +1,5 @@
 {
-  "next": 27,
+  "next": 28,
   "history": [
     {
       "index": 1,
@@ -243,6 +243,14 @@
       "slot": "2026-12-15 06:00",
       "mediaId": "18343519030272345",
       "storyId": "18101217278675891"
+    },
+    {
+      "index": 28,
+      "reference": "Romanos 12:1-2",
+      "theme": "light",
+      "feedPosition": 40,
+      "slot": "2026-12-15 18:00",
+      "mediaId": "18037415060677452"
     }
   ]
 }
