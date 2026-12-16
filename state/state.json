@@ -1,5 +1,5 @@
 {
-  "next": 28,
+  "next": 29,
   "history": [
     {
       "index": 1,
@@ -252,6 +252,14 @@
       "slot": "2026-12-15 18:00",
       "mediaId": "18037415060677452",
       "storyId": "18082137638739281"
+    },
+    {
+      "index": 29,
+      "reference": "Miquéias 7:18-19",
+      "theme": "dark",
+      "feedPosition": 41,
+      "slot": "2026-12-16 06:00",
+      "mediaId": "18108313616023357"
     }
   ]
 }
