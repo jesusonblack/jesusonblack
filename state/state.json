@@ -1,5 +1,5 @@
 {
-  "next": 31,
+  "next": 32,
   "history": [
     {
       "index": 1,
@@ -279,6 +279,14 @@
       "slot": "2026-12-17 06:00",
       "mediaId": "17954477127349179",
       "storyId": "18125763920281884"
+    },
+    {
+      "index": 32,
+      "reference": "Isaías 43:1",
+      "theme": "light",
+      "feedPosition": 44,
+      "slot": "2026-12-17 18:00",
+      "mediaId": "17919155340476334"
     }
   ]
 }
