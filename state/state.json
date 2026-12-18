@@ -1,5 +1,5 @@
 {
-  "next": 32,
+  "next": 33,
   "history": [
     {
       "index": 1,
@@ -288,6 +288,14 @@
       "slot": "2026-12-17 18:00",
       "mediaId": "17919155340476334",
       "storyId": "17974581792200135"
+    },
+    {
+      "index": 33,
+      "reference": "Provérbios 3:5-6",
+      "theme": "dark",
+      "feedPosition": 45,
+      "slot": "2026-12-18 06:00",
+      "mediaId": "18089471042708251"
     }
   ]
 }
