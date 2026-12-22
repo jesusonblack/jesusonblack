@@ -1,5 +1,5 @@
 {
-  "next": 41,
+  "next": 42,
   "history": [
     {
       "index": 1,
@@ -368,6 +368,14 @@
       "slot": "2026-12-22 06:00",
       "mediaId": "18112475669204928",
       "storyId": "18121315031106064"
+    },
+    {
+      "index": 42,
+      "reference": "1 Coríntios 15:3-4",
+      "theme": "light",
+      "feedPosition": 54,
+      "slot": "2026-12-22 18:00",
+      "mediaId": "17910684621672381"
     }
   ]
 }
