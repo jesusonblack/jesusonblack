@@ -1,5 +1,5 @@
 {
-  "next": 46,
+  "next": 47,
   "history": [
     {
       "index": 1,
@@ -412,6 +412,14 @@
       "feedPosition": 58,
       "slot": "2026-12-24 18:00",
       "mediaId": "18083168885446519"
+    },
+    {
+      "index": 47,
+      "reference": "João 20:30-31",
+      "theme": "dark",
+      "feedPosition": 59,
+      "slot": "2026-12-25 06:00",
+      "mediaId": "18132432598868129"
     }
   ]
 }
