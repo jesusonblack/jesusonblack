@@ -1,5 +1,5 @@
 {
-  "next": 51,
+  "next": 52,
   "history": [
     {
       "index": 1,
@@ -457,6 +457,14 @@
       "slot": "2026-12-27 06:00",
       "mediaId": "17999607867069926",
       "storyId": "18169739587492824"
+    },
+    {
+      "index": 52,
+      "reference": "Mateus 7:7-8",
+      "theme": "light",
+      "feedPosition": 64,
+      "slot": "2026-12-27 18:00",
+      "mediaId": "18040631012667543"
     }
   ]
 }
