@@ -1,5 +1,5 @@
 {
-  "next": 57,
+  "next": 58,
   "history": [
     {
       "index": 1,
@@ -510,6 +510,14 @@
       "slot": "2026-12-30 06:00",
       "mediaId": "18009060276010022",
       "storyId": "17960678694321240"
+    },
+    {
+      "index": 58,
+      "reference": "Apocalipse 21:4",
+      "theme": "light",
+      "feedPosition": 70,
+      "slot": "2026-12-30 18:00",
+      "mediaId": "17916901452304306"
     }
   ]
 }
