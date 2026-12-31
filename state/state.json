@@ -1,5 +1,5 @@
 {
-  "next": 59,
+  "next": 60,
   "history": [
     {
       "index": 1,
@@ -528,6 +528,14 @@
       "slot": "2026-12-31 06:00",
       "mediaId": "18134794792891541",
       "storyId": "17958836511359479"
+    },
+    {
+      "index": 60,
+      "reference": "Josué 1:9",
+      "theme": "light",
+      "feedPosition": 72,
+      "slot": "2026-12-31 18:00",
+      "mediaId": "17971556552984258"
     }
   ]
 }
