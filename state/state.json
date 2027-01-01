@@ -1,5 +1,5 @@
 {
-  "next": 60,
+  "next": 1,
   "history": [
     {
       "index": 1,
@@ -537,6 +537,14 @@
       "slot": "2026-12-31 18:00",
       "mediaId": "17971556552984258",
       "storyId": "18674341258060439"
+    },
+    {
+      "index": 1,
+      "reference": "Mateus 11:28-30",
+      "theme": "dark",
+      "feedPosition": 73,
+      "slot": "2027-01-01 06:00",
+      "mediaId": "18092562365308814"
     }
   ]
 }
